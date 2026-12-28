@@ -20,6 +20,7 @@ internal static class PlanCommands
                 {
                     CreateListPlansCommand(planHandler),
                     CreateAddPlanCommand(planHandler),
+                    CreateSetDefaultCommand(planHandler),
                     CreateDeletePlanCommand(planHandler),
                 });
 
@@ -47,21 +48,38 @@ internal static class PlanCommands
             Description = "YNAB Personal Access Token",
             Required = true,
         };
+        var isDefaultOption = new Option<bool?>("--is-default")
+        {
+            Description = "Is Default Plan",
+            Required = false,
+        };
 
         var addPlanCommand = new Command("add", "Add new plan")
         {
             ynabIdOption,
             tokenOption,
+            isDefaultOption,
         };
 
         addPlanCommand.SetAction((parseResult, cancellationToken) =>
             planHandler.AddAsync(
                 new CreatePlanDto(
                     parseResult.GetRequiredValue(ynabIdOption),
-                    parseResult.GetRequiredValue(tokenOption)),
+                    parseResult.GetRequiredValue(tokenOption),
+                    parseResult.GetValue(isDefaultOption) ?? false),
                 cancellationToken));
 
         return addPlanCommand;
+    }
+
+    private static Command CreateSetDefaultCommand(IPlanHandler planHandler)
+    {
+        var idOption = new Option<int>("--id") { Description = "Plan Id", Required = true };
+        var command = new Command("set-default", "Set the default plan") { idOption };
+        command.SetAction((parseResult, cancellationToken) =>
+            planHandler.SetDefaultAsync(parseResult.GetRequiredValue(idOption), cancellationToken));
+
+        return command;
     }
 
     private static Command CreateDeletePlanCommand(IPlanHandler planHandler)

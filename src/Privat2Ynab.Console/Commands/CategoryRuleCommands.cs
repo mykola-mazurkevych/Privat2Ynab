@@ -40,10 +40,9 @@ internal static class CategoryRuleCommands
 
     private static Command CreateAddCategoryRuleCommand(ICategoryRuleHandler categoryRuleHandler)
     {
-        var planIdOption = new Option<int>("--plan-id")
+        var planIdOption = new Option<int?>("--plan-id")
         {
-            Description = "Plan Id",
-            Required = true,
+            Description = "Plan Id (defaults to the configured default plan)",
         };
         var memoOption = new Option<string>("--memo")
         {
@@ -78,7 +77,7 @@ internal static class CategoryRuleCommands
         addCategoryRuleCommand.SetAction((parseResult, cancellationToken) =>
             categoryRuleHandler.AddAsync(
                 new CreateCategoryRuleDto(
-                    parseResult.GetRequiredValue(planIdOption),
+                    parseResult.GetValue(planIdOption),
                     parseResult.GetRequiredValue(memoOption),
                     parseResult.GetRequiredValue(matchTypeOption),
                     parseResult.GetRequiredValue(categoryGroupIdOption),
@@ -92,7 +91,7 @@ internal static class CategoryRuleCommands
     {
         var planIdOption = new Option<int?>("--plan-id")
         {
-            Description = "Plan Id"
+            Description = "Plan Id to sync. Omit to sync all plans.",
         };
 
         var synchronizeCategoryRulesCommand = new Command("sync", "Synchronize category names with YNAB")

@@ -40,10 +40,9 @@ internal static class PayeeRuleCommands
 
     private static Command CreateAddPayeeRuleCommand(IPayeeRuleHandler payeeRuleHandler)
     {
-        var planIdOption = new Option<int>("--plan-id")
+        var planIdOption = new Option<int?>("--plan-id")
         {
-            Description = "Plan Id",
-            Required = true,
+            Description = "Plan Id (defaults to the configured default plan)",
         };
         var memoOption = new Option<string>("--memo")
         {
@@ -72,7 +71,7 @@ internal static class PayeeRuleCommands
         addPayeeRuleCommand.SetAction((parseResult, cancellationToken) =>
             payeeRuleHandler.AddAsync(
                 new CreatePayeeRuleDto(
-                    parseResult.GetRequiredValue(planIdOption),
+                    parseResult.GetValue(planIdOption),
                     parseResult.GetRequiredValue(memoOption),
                     parseResult.GetRequiredValue(matchTypeOption),
                     parseResult.GetRequiredValue(payeeNameOption)),
@@ -85,7 +84,7 @@ internal static class PayeeRuleCommands
     {
         var planIdOption = new Option<int?>("--plan-id")
         {
-            Description = "Plan Id"
+            Description = "Plan Id to sync. Omit to sync all plans.",
         };
 
         var synchronizePayeeRuleCommand = new Command("sync", "Synchronize payee names with YNAB")

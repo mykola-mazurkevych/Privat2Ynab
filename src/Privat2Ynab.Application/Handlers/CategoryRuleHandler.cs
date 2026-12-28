@@ -18,25 +18,32 @@ internal sealed class CategoryRuleHandler(
     public async Task ListAsync(CancellationToken cancellationToken = default)
     {
         var categoryRules = await repository.GetAllAsync<CategoryRule>(cancellationToken);
-        output.WriteLine(categoryRules.Select(CategoryRuleModel.Create).OrderBy(c => c.Name).ToTable(headless: false));
+        var table = categoryRules
+            .Select(CategoryRuleModel.Create)
+            .OrderBy(c => c.Name, StringComparer.OrdinalIgnoreCase)
+            .ToTable(headless: false);
+        output.WriteLine(table);
     }
 
-    public async Task AddAsync(CreateCategoryRuleDto createCategoryRule, CancellationToken cancellationToken = default)
+    public async Task AddAsync(CreateCategoryRuleDto create, CancellationToken cancellationToken = default)
     {
-        var plan = await repository.GetAsync<Plan>(createCategoryRule.PlanId, cancellationToken)
-                   ?? throw new InvalidOperationException("Plan not found");
+        var plan =
+            await repository.GetAsync(create.GetPlanPredicate, cancellationToken)
+            ?? throw new InvalidOperationException("Plan not found");
 
         var ynabCategoryGroups = await ynabClient.GetCategoryGroupsAsync(plan.YnabId, plan.Token, cancellationToken);
-        var ynabCategoryGroup = ynabCategoryGroups.SingleOrDefault(g => string.Equals(g.Name, createCategoryRule.CategoryGroupName, StringComparison.OrdinalIgnoreCase))
-                                ?? throw new InvalidOperationException("Category group not found");
-        var ynabCategory = ynabCategoryGroup.Categories.SingleOrDefault(c => string.Equals(c.Name, createCategoryRule.CategoryName, StringComparison.OrdinalIgnoreCase))
-                           ?? throw new InvalidOperationException("Category not found");
+        var ynabCategoryGroup =
+            ynabCategoryGroups.SingleOrDefault(g => string.Equals(g.Name, create.CategoryGroupName, StringComparison.OrdinalIgnoreCase))
+            ?? throw new InvalidOperationException("Category group not found");
+        var ynabCategory =
+            ynabCategoryGroup.Categories.SingleOrDefault(c => string.Equals(c.Name, create.CategoryName, StringComparison.OrdinalIgnoreCase))
+            ?? throw new InvalidOperationException("Category not found");
 
         var categoryRule = CategoryRule.Create(
             DateTimeOffset.UtcNow,
             plan.Id,
-            createCategoryRule.Memo,
-            createCategoryRule.MatchType,
+            create.Memo,
+            create.MatchType,
             ynabCategory.Id,
             FormatName(ynabCategoryGroup.Name, ynabCategory.Name));
         categoryRule = await repository.AddAsync(categoryRule, cancellationToken);

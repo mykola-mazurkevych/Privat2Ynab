@@ -18,9 +18,28 @@ internal sealed class Repository(Privat2YnabDbContext dbContext) :
         where TEntity : class, IEntity =>
         (await dbContext.Set<TEntity>().AsNoTracking().Where(predicate).ToListAsync(cancellationToken)).AsReadOnly();
 
+    public Task<TEntity?> GetAsync<TEntity>(Expression<Func<TEntity, bool>> predicate, CancellationToken cancellationToken = default)
+        where TEntity : class, IEntity =>
+        dbContext.Set<TEntity>().AsNoTracking().SingleOrDefaultAsync(predicate, cancellationToken);
+
     public Task<TEntity?> GetAsync<TEntity>(int id, CancellationToken cancellationToken = default)
         where TEntity : class, IEntity =>
-        dbContext.Set<TEntity>().AsNoTracking().SingleOrDefaultAsync(e => e.Id == id, cancellationToken);
+        GetAsync<TEntity>(e => e.Id == id, cancellationToken);
+
+    public async Task SetDefaultPlanAsync(int id, CancellationToken cancellationToken = default)
+    {
+        await using var transaction = await dbContext.Database.BeginTransactionAsync(cancellationToken);
+        await dbContext.Plans.Where(p => p.IsDefault && p.Id != id)
+            .ExecuteUpdateAsync(update => update.SetProperty(p => p.IsDefault, false), cancellationToken);
+        var updated = await dbContext.Plans.Where(p => p.Id == id)
+            .ExecuteUpdateAsync(update => update.SetProperty(p => p.IsDefault, true), cancellationToken);
+        if (updated == 0)
+        {
+            throw new InvalidOperationException("Plan not found");
+        }
+
+        await transaction.CommitAsync(cancellationToken);
+    }
 
     public async Task<TEntity> AddAsync<TEntity>(TEntity entity, CancellationToken cancellationToken = default)
         where TEntity : class, IEntity

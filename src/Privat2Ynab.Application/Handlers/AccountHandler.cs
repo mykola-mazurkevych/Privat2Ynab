@@ -18,17 +18,21 @@ internal sealed class AccountHandler(
     public async Task ListAsync(CancellationToken cancellationToken = default)
     {
         var accounts = await repository.GetAllAsync<Account>(cancellationToken);
-        output.WriteLine(accounts.Select(AccountModel.Create).OrderBy(a => a.Name).ToTable(headless: false));
+        var table = accounts
+            .Select(AccountModel.Create)
+            .OrderBy(a => a.Name, StringComparer.OrdinalIgnoreCase)
+            .ToTable(headless: false);
+        output.WriteLine(table);
     }
 
-    public async Task AddAsync(CreateAccountDto createAccount, CancellationToken cancellationToken = default)
+    public async Task AddAsync(CreateAccountDto create, CancellationToken cancellationToken = default)
     {
         var plan =
-            await repository.GetAsync<Plan>(createAccount.PlanId, cancellationToken)
+            await repository.GetAsync(create.GetPlanPredicate, cancellationToken)
             ?? throw new InvalidOperationException("Plan not found");
 
         var ynabAccount =
-            await ynabClient.GetAccountAsync(plan.YnabId, createAccount.YnabId, plan.Token, cancellationToken)
+            await ynabClient.GetAccountAsync(plan.YnabId, create.YnabId, plan.Token, cancellationToken)
             ?? throw new InvalidOperationException("Account not found");
 
         var account = Account.Create(
@@ -36,7 +40,7 @@ internal sealed class AccountHandler(
             plan.Id,
             ynabAccount.Id,
             ynabAccount.Name,
-            createAccount.FileName);
+            create.FileName);
         account = await repository.AddAsync(account, cancellationToken);
         output.WriteLine("Account added:");
         output.WriteLine(AccountModel.Create(account).ToTable());
@@ -59,7 +63,7 @@ internal sealed class AccountHandler(
             var ynabAccounts = await ynabClient.GetAccountsAsync(plan.YnabId, plan.Token, cancellationToken);
             var ynabAccountIdToNameMap = ynabAccounts
                 .ToDictionary(a => a.Id, a => a.Name);
-            
+
             var accountsToUpdate = new List<Account>(accounts.Count);
             var accountsToDelete = new List<Account>(accounts.Count);
 

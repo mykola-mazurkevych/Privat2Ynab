@@ -39,10 +39,9 @@ internal static class AccountCommands
 
     private static Command CreateAddAccountCommand(IAccountHandler accountHandler)
     {
-        var planIdOption = new Option<int>("--plan-id")
+        var planIdOption = new Option<int?>("--plan-id")
         {
-            Description = "Plan Id",
-            Required = true,
+            Description = "Plan Id (defaults to the configured default plan)",
         };
         var ynabIdOption = new Option<Guid>("--ynab-id")
         {
@@ -65,7 +64,7 @@ internal static class AccountCommands
         addAccountCommand.SetAction((parseResult, cancellationToken) =>
             accountHandler.AddAsync(
                 new CreateAccountDto(
-                    parseResult.GetRequiredValue(planIdOption),
+                    parseResult.GetValue(planIdOption),
                     parseResult.GetRequiredValue(ynabIdOption),
                     parseResult.GetRequiredValue(fileNameOption)),
                 cancellationToken));
@@ -98,7 +97,7 @@ internal static class AccountCommands
     {
         var planIdOption = new Option<int?>("--plan-id")
         {
-            Description = "Plan Id",
+            Description = "Plan Id to sync. Omit to sync all plans.",
         };
 
         var synchronizeAccountsCommand = new Command("sync", "Synchronize account names with YNAB")

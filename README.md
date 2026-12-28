@@ -79,10 +79,23 @@ The `--file-name` value used in `accounts add` must match the actual file name i
 2. Add plan
 
 ```powershell
-.\Privat2Ynab.exe plans add --ynab-id <GUID> --token <YNAB_PERSONAL_ACCESS_TOKEN>
+.\Privat2Ynab.exe plans add --ynab-id <GUID> --token <YNAB_PERSONAL_ACCESS_TOKEN> [--is-default true]
 ```
 
-3. Delete plan
+3. Set the default plan
+
+```powershell
+.\Privat2Ynab.exe plans set-default --id <PLAN_ID>
+```
+
+Use `--is-default true` when adding the first default plan. To switch defaults, use `plans set-default`.
+
+For accounts, category rules and payee rules, `--plan-id` limits the command to one plan. When omitted,
+
+- `add` uses the default plan. If none is set, specify `--plan-id`.
+- `sync` processes **all plans**, even when a default is set.
+
+4. Delete plan
 
 ```powershell
 .\Privat2Ynab.exe plans delete --id <PLAN_ID>
@@ -99,7 +112,7 @@ The `--file-name` value used in `accounts add` must match the actual file name i
 2. Add account mapping
 
 ```powershell
-.\Privat2Ynab.exe accounts add --plan-id <PLAN_ID> --ynab-id <YNAB_ACCOUNT_GUID> --file-name <STATEMENT_FILE_NAME>
+.\Privat2Ynab.exe accounts add [--plan-id <PLAN_ID>] --ynab-id <YNAB_ACCOUNT_GUID> --file-name <STATEMENT_FILE_NAME>
 ```
 
 3. Delete account
@@ -119,7 +132,7 @@ The `--file-name` value used in `accounts add` must match the actual file name i
 2. Add category rule
 
 ```powershell
-.\Privat2Ynab.exe category-rules add --plan-id <PLAN_ID> --memo <TEXT> --match-type <Exact|StartsWith|EndsWith|Contains> --category-group-name <GROUP_NAME> --category-name <CATEGORY_NAME>
+.\Privat2Ynab.exe category-rules add [--plan-id <PLAN_ID>] --memo <TEXT> --match-type <Exact|StartsWith|EndsWith|Contains> --category-group-name <GROUP_NAME> --category-name <CATEGORY_NAME>
 ```
 
 3. Delete category rule
@@ -139,7 +152,7 @@ The `--file-name` value used in `accounts add` must match the actual file name i
 2. Add payee rule
 
 ```powershell
-.\Privat2Ynab.exe payee-rules add --plan-id <PLAN_ID> --memo <TEXT> --match-type <Exact|StartsWith|EndsWith|Contains> --payee-name <PAYEE_NAME>
+.\Privat2Ynab.exe payee-rules add [--plan-id <PLAN_ID>] --memo <TEXT> --match-type <Exact|StartsWith|EndsWith|Contains> --payee-name <PAYEE_NAME>
 ```
 
 3. Delete payee rule

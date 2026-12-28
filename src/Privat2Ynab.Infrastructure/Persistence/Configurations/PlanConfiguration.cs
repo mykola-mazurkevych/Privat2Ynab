@@ -13,9 +13,11 @@ internal sealed class PlanConfiguration :
         builder.ToTable(nameof(Privat2YnabDbContext.Plans));
         builder.HasKey(p => p.Id);
 
-        builder.Property(c => c.Id).IsRequired().ValueGeneratedOnAdd();
-        builder.Property(c => c.YnabId).IsRequired();
-        builder.Property(c => c.Name).IsRequired().HasConversion<string>();
-        builder.Property(c => c.Token).IsRequired();
+        builder.Property(p => p.Id).IsRequired().ValueGeneratedOnAdd();
+        builder.Property(p => p.YnabId).IsRequired();
+        builder.Property(p => p.Name).IsRequired().HasConversion<string>();
+        builder.Property(p => p.IsDefault).HasDefaultValue(false);
+        builder.HasIndex(p => p.IsDefault).IsUnique().HasFilter("IsDefault = 1");
+        builder.Property(p => p.Token).IsRequired();
     }
 }

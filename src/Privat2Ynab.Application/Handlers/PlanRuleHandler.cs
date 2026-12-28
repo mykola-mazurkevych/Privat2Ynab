@@ -17,22 +17,34 @@ internal sealed class PlanHandler(
     public async Task ListAsync(CancellationToken cancellationToken = default)
     {
         var plans = await repository.GetAllAsync<Plan>(cancellationToken);
-        output.WriteLine(plans.Select(PlanModel.Create).OrderBy(p => p.Name).ToTable(headless: false));
+        var table = plans
+            .Select(PlanModel.Create)
+            .OrderBy(p => p.Name, StringComparer.OrdinalIgnoreCase)
+            .ToTable(headless: false);
+        output.WriteLine(table);
     }
 
-    public async Task AddAsync(CreatePlanDto createPlan, CancellationToken cancellationToken = default)
+    public async Task AddAsync(CreatePlanDto create, CancellationToken cancellationToken = default)
     {
-        var ynabPlan = await ynabClient.GetPlanAsync(createPlan.PlanId, createPlan.Token, cancellationToken) ??
-                       throw new InvalidOperationException("Plan not found");
+        var ynabPlan =
+            await ynabClient.GetPlanAsync(create.PlanId, create.Token, cancellationToken) ??
+            throw new InvalidOperationException("Plan not found");
 
         var plan = Plan.Create(
             DateTimeOffset.UtcNow,
             ynabPlan.Id,
             ynabPlan.Name,
-            createPlan.Token);
+            create.Token,
+            create.IsDefault);
         plan = await repository.AddAsync(plan, cancellationToken);
         output.WriteLine("Plan added:");
         output.WriteLine(PlanModel.Create(plan).ToTable());
+    }
+
+    public async Task SetDefaultAsync(int id, CancellationToken cancellationToken = default)
+    {
+        await repository.SetDefaultPlanAsync(id, cancellationToken);
+        output.WriteLine($"Default plan set to {id}");
     }
 
     public async Task DeleteAsync(int id, CancellationToken cancellationToken = default)

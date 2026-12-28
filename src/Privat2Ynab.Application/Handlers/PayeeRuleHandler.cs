@@ -18,13 +18,14 @@ internal sealed class PayeeRuleHandler(
     public async Task ListAsync(CancellationToken cancellationToken = default)
     {
         var payeeRules = await repository.GetAllAsync<PayeeRule>(cancellationToken);
-        output.WriteLine(payeeRules.Select(PayeeRuleModel.Create).OrderBy(p => p.Name).ToTable(headless: false));
+        output.WriteLine(payeeRules.Select(PayeeRuleModel.Create).OrderBy(p => p.Name, StringComparer.OrdinalIgnoreCase).ToTable(headless: false));
     }
 
     public async Task AddAsync(CreatePayeeRuleDto create, CancellationToken cancellationToken = default)
     {
-        var plan = await repository.GetAsync<Plan>(create.PlanId, cancellationToken)
-                   ?? throw new InvalidOperationException("Plan not found");
+        var plan =
+            await repository.GetAsync(create.GetPlanPredicate, cancellationToken)
+            ?? throw new InvalidOperationException("Plan not found");
 
         var ynabPayees = await ynabClient.GetPayeesAsync(plan.YnabId, plan.Token, cancellationToken);
         var ynabPayee = ynabPayees.SingleOrDefault(p => string.Equals(p.Name, create.PayeeName, StringComparison.OrdinalIgnoreCase))

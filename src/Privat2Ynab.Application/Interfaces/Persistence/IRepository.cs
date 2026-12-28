@@ -10,8 +10,12 @@ public interface IRepository
         where TEntity : class, IEntity;
     Task<IReadOnlyList<TEntity>> GetAllAsync<TEntity>(Expression<Func<TEntity, bool>> predicate, CancellationToken cancellationToken = default)
         where TEntity : class, IEntity;
+    Task<TEntity?> GetAsync<TEntity>(Expression<Func<TEntity, bool>> predicate, CancellationToken cancellationToken = default)
+        where TEntity : class, IEntity;
     Task<TEntity?> GetAsync<TEntity>(int id, CancellationToken cancellationToken = default)
         where TEntity : class, IEntity;
+
+    Task SetDefaultPlanAsync(int id, CancellationToken cancellationToken = default);
 
     Task<TEntity> AddAsync<TEntity>(TEntity entity, CancellationToken cancellationToken = default)
         where TEntity : class, IEntity;
