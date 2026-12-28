@@ -25,7 +25,7 @@ await serviceProvider.GetRequiredService<IMigrator>().MigrateAsync(cancellationT
 
 Console.OutputEncoding = System.Text.Encoding.UTF8;
 
-await new RootCommand()
+return await new RootCommand()
     .Configure(serviceProvider)
     .Parse(args)
     .InvokeAsync(cancellationToken: cancellationTokenSource.Token);
